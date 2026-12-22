@@ -5,7 +5,70 @@
 </style>
 <main><header><b>UDS　/　Portal admin</b><a href="./index.html" target="_blank" rel="noopener">Buka undangan ↗</a></header>
 <h1 id="couple"></h1>
-<section><h2>Buku tamu online</h2><p>Ucapan, hadiah dan kunjungan terbaru tersedia di dashboard Google. Masukkan kunci admin hanya di halaman Google.</p><a style="display:inline-block" class="on" href="https://script.google.com/macros/s/AKfycbzSUQg5v_wLKZmRfAP402Z7z1GgyAujVKwOTNV83NfcackGtStkoSc-6AtJqbsZfSzN/exec?page=admin" target="_blank" rel="noopener noreferrer">Buka dashboard Google ↗</a><p><small>Data diperbarui setiap 15 detik saat dashboard aktif.</small></p></section><section id="login"><h2>Arsip TXT lama</h2><p>Untuk pesan sebelum migrasi, pilih file kunci admin (.key) dari kreator undangan. Kunci dibaca di perangkat ini saja.</p>
+<style>
+#auth{max-width:420px;margin:5vh auto 24px;padding:28px}#auth input{margin:5px 0 17px}#auth button{width:100%}#auth h2{margin-bottom:18px}#notice{text-align:center;color:#71491c}details{margin-top:24px}summary{cursor:pointer;color:#526783}#feed article{padding:14px;background:#f6f9ff;margin:10px 0}#feed p{margin:4px 0}#feed h2 span{color:#194fca}button:disabled{opacity:.6}#feed small{display:block}
+</style>
+<section id="auth"><form id="sign"><h2>Masuk sebagai admin</h2>
+<label>Username<input name="username" autocomplete="username" required maxlength="80"></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+<button class="on">Masuk</button></form></section>
+<p id="notice" role="status"></p>
+<div id="online" hidden><div class="row"><b id="updated"></b><button id="out">Keluar</button></div><div id="feed"></div></div>
+<script>
+(()=>{
+const el=id=>document.getElementById(id),form=el('sign'),msg=el('notice'),button=form.querySelector('button')
+let session='',timer,loading=false,version=0,previous=''
+async function post(body){
+ const response=await fetch('https://script.google.com/macros/s/AKfycbzSUQg5v_wLKZmRfAP402Z7z1GgyAujVKwOTNV83NfcackGtStkoSc-6AtJqbsZfSzN/exec',{method:'POST',credentials:'omit',body:JSON.stringify({action:'udsAdmin',...body}),signal:AbortSignal.timeout(25000)})
+ return response.json()
+}
+function closeSession(){
+ version++;clearTimeout(timer);loading=false;button.disabled=false
+ if(session)post({token:session,logout:true}).catch(()=>{})
+ session='';previous='';el('feed').replaceChildren();el('online').hidden=true;el('auth').hidden=false;form.reset();msg.textContent=''
+}
+function draw(rows){
+ const snap=JSON.stringify(rows)
+ if(previous===snap)return
+ previous=snap
+ const add=(parent,tag,value)=>{const node=document.createElement(tag);node.textContent=value;parent.append(node);return node}
+ el('feed').replaceChildren()
+ rows.forEach((items,i)=>{
+ const section=add(el('feed'),'section','')
+ add(add(section,'h2',['Ucapan','Wedding gift','Kunjungan'][i]),'span',' · '+items.length)
+ if(i===1)add(section,'small','Catatan dari tamu. Cek rekening untuk memastikan dana masuk.')
+ if(!items.length)add(section,'p','Belum ada catatan.')
+ for(const [date,name,...values] of items){
+ const card=add(section,'article','');add(card,'b',name);add(card,'small',date)
+ values.filter(Boolean).forEach(value=>add(card,'p',value))
+ }
+ })
+}
+async function load(data){
+ if(loading)return
+ clearTimeout(timer);loading=true;const current=version;button.disabled=true
+ if(!session)msg.textContent='Memeriksa akun…'
+ try{
+ const result=await post(data)
+ if(current!==version)return
+ if(result.error==='login'){
+ const expired=!!session;closeSession();msg.textContent=expired?'Sesi berakhir. Silakan masuk kembali.':'Username atau password salah.';return
+ }
+ if(!result.token||!Array.isArray(result.rows)){
+ msg.textContent=result.error==='limit'?'Terlalu banyak percobaan. Tunggu satu menit.':result.error==='busy'?'Server sibuk. Coba lagi.':'Login belum tersedia. Periksa penerapan Apps Script atau buka dashboard lama di bawah.';return
+ }
+ session=result.token;form.reset();el('auth').hidden=true;el('online').hidden=false;msg.textContent=''
+ draw(result.rows);el('updated').textContent='Diperbarui '+new Date().toLocaleTimeString('id-ID')
+ }catch{if(current===version)msg.textContent='Gagal terhubung ke Google. Periksa koneksi internet.'}
+ finally{if(current===version){loading=false;button.disabled=false;if(session&&!document.hidden)timer=setTimeout(()=>load({token:session}),15000)}}
+}
+form.onsubmit=e=>{e.preventDefault();load(Object.fromEntries(new FormData(form)))}
+el('out').onclick=closeSession
+document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden&&session)load({token:session})})
+window.addEventListener('pagehide',closeSession)
+})()
+</script>
+<details><summary>Dashboard Google lama dan arsip TXT</summary><section><h2>Buku tamu online</h2><p>Ucapan, hadiah dan kunjungan terbaru tersedia di dashboard Google. Masukkan kunci admin hanya di halaman Google.</p><a style="display:inline-block" class="on" href="https://script.google.com/macros/s/AKfycbzSUQg5v_wLKZmRfAP402Z7z1GgyAujVKwOTNV83NfcackGtStkoSc-6AtJqbsZfSzN/exec?page=admin" target="_blank" rel="noopener noreferrer">Buka dashboard Google ↗</a><p><small>Data diperbarui setiap 15 detik saat dashboard aktif.</small></p></section><section id="login"><h2>Arsip TXT lama</h2><p>Untuk pesan sebelum migrasi, pilih file kunci admin (.key) dari kreator undangan. Kunci dibaca di perangkat ini saja.</p>
 <label class="pick">Pilih kunci admin<input type="file" id="key" accept=".key"></label><p><small>Jangan unggah kunci ke GitHub atau kirim ke tamu.</small></p></section>
 <output id="status" aria-live="polite"></output>
 <div id="panel" hidden>
@@ -14,7 +77,7 @@
 <nav><button class="on" id="comment">Ucapan</button><button id="gift">Hadiah</button></nav>
 <input id="search" type="search" placeholder="Cari nama pengirim" aria-label="Cari nama"><div id="list"></div>
 <section><h2>Bagikan undangan</h2><input id="share" placeholder="Nama tamu (opsional)"><button id="copy">Salin link tamu</button></section>
-</div></main>
+</div></details></main>
 <script>
 'use strict'
 const config={"title":"Wahyu & Nana","slug":"01b8535dddde9f58","publicKey":{"kty":"RSA","n":"uV3JyxGutMbFja-c-g_bAbRmDD_djOMchTfgUkahARus_TT8Js7Y8j7mRQjHC3Dnsf_j3B-Z3bZ9CCHmqlT5x0gmnrKcYR3-HcHeP4_aCnKP0ejRbEpuBSiwjAT7eXMXT7htjUdPVExQyhGZWRzlcXFHVLtAUqufz3eoATH2cAuh1VO6PGNcVHH6M1acnt6var7qQ5itgMM9QyIYpQwgu2_fnanhlrDfMY_rUsUjAQkW_b1S9I-fwxOSzG707TJ1ErFcxxg2nNY98ZjdF4tOHDEDcLG8ueciDVyzuAL_Qw45RIYXCa7Mp62ObKgtPeyK_bDTr4QmxwaKxPsz1t5CiQ","e":"AQAB"},"webhookUrl":""}
