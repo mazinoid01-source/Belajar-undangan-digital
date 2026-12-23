@@ -570,8 +570,8 @@ function draw(p,comments=[],mode='update'){
         out.textContent='Mengirim...'
         try{
           const payload=form.id==='gift'
-            ? {action:'donation',slug:exportSlug,senderName:data.name,method:form.elements.method.selectedOptions[0].textContent,note:data.note||''}
-            : {action:'create',slug:exportSlug,name:data.name,attendance:data.attendance,message:data.message}
+            ? {action:'donation',slug:exportSlug,senderName:data.name,invitedAs:to,method:form.elements.method.selectedOptions[0].textContent,note:data.note||''}
+            : {action:'create',slug:exportSlug,name:data.name,invitedAs:to,attendance:data.attendance,message:data.message}
           const res=await fetch(webhook,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
           const result=await res.json()
           if(!res.ok||result.error)throw Error(result.error||'Gagal mengirim data.')
